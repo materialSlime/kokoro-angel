@@ -1,0 +1,19 @@
+# Kokoro Desktop
+
+Read copied text aloud locally on Linux. The reader runs on loopback and loads Kokoro on demand. The service releases the model after ten idle minutes.
+
+This repository reconstructs the project from its original clipboard service and later working files. Codex assisted with implementation, documentation and portability.
+
+## Setup
+
+Use Python 3, wl-clipboard, PipeWire, libnotify and a Vulkan driver. Place the Kokopop installation in `reader/runtime` and the model at `reader/kokoro.gguf`. Run these commands from the checkout.
+
+```sh
+mkdir -p ~/.config/kokoro-reader
+python3 -c 'import pathlib,secrets; p=pathlib.Path.home()/".config/kokoro-reader/token"; p.touch(mode=0o600,exist_ok=False); p.write_text(secrets.token_hex(32))'
+python3 reader/server.py
+```
+
+In another terminal, copy some text and run `desktop/kokoro-reader read`. Use `desktop/kokoro-reader stop` to stop.
+
+The service accepts authenticated requests on port 18765.

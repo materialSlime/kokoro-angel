@@ -1,0 +1,28 @@
+#!/usr/bin/python3
+import hashlib, json, signal, subprocess, sys, urllib.request, urllib.error
+from pathlib import Path
+BASE = 'http://127.0.0.1:18765'
+def request(path, data=None):
+    token = (Path.home()/'.config/kokoro-reader/token').read_text().strip()
+    req = urllib.request.Request(BASE+path, data=None if data is None else json.dumps(data).encode(), headers={'Authorization':'Bearer '+token, 'Content-Type':'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=3) as response: return json.load(response)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(json.load(e).get('error',str(e))) from e
+
+def notify(msg): subprocess.run(['notify-send','Kokoro reader',msg], check=False)
+def clipboard_text(primary=False):
+    args = ['wl-paste', '--no-newline', '--type', 'text']
+    if primary: args.append('--primary')
+    result = subprocess.run(args, text=True, capture_output=True)
+    return result.stdout if result.returncode == 0 and result.stdout.strip() else ''
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['stop']:
+        request('/stop', {})
+    else:
+        text = clipboard_text()
+        if text:
+            request('/read', {'text': text})
+        else:
+            notify('Clipboard is empty.')

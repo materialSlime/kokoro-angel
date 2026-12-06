@@ -17,10 +17,36 @@ def clipboard_text(primary=False):
     result = subprocess.run(args, text=True, capture_output=True)
     return result.stdout if result.returncode == 0 and result.stdout.strip() else ''
 
+def voice_name(voice):
+    return voice.partition('_')[2].replace('_', ' ').title() or voice.title()
+
+def submap(name):
+    subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.submap("{name}")'],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+def menu(prompt, choices):
+    # Size the menu to its choices and the focused screen.
+    style = str(Path.home()/'.config/worf/style.css')
+    try:
+        submap('menu')
+        proc = subprocess.run([str(Path.home()/'.local/bin/worf'), '--show', 'dmenu',
+                               '--style', style, '--prompt', prompt],
+                              input='\n'.join(choices), text=True, capture_output=True)
+        return proc.stdout.strip() if proc.returncode == 0 else ''
+    finally:
+        submap('reset')
+
 if __name__ == '__main__':
-    if sys.argv[1:] == ['stop']:
+    action = sys.argv[1] if len(sys.argv)>1 else 'menu'
+    if action == 'menu':
+        state = request('/status')
+        voices = [v for group in state['languages'].values() for v in group]
+        action = menu('Kokoro', ['read', 'stop', *voices])
+        if action in voices:
+            request('/voice', {'voice': action})
+    if action == 'stop' or (action == 'toggle' and request('/status')['active']):
         request('/stop', {})
-    else:
+    elif action in ('read',):
         text = clipboard_text()
         if text:
             request('/read', {'text': text})

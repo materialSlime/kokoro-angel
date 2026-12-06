@@ -17,3 +17,5 @@ python3 reader/server.py
 In another terminal, copy some text and run `desktop/kokoro-reader read`. Use `desktop/kokoro-reader stop` to stop.
 
 The service accepts authenticated requests on port 18765.
+
+Use the menu to select a voice, read the clipboard or stop. The service unit expects the reader under ~/.local/share/kokoro-reader.

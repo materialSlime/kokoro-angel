@@ -46,7 +46,7 @@ if __name__ == '__main__':
             request('/voice', {'voice': action})
     if action == 'stop' or (action == 'toggle' and request('/status')['active']):
         request('/stop', {})
-    elif action in ('read',):
+    elif action in ('read', 'toggle'):
         text = clipboard_text()
         if text:
             request('/read', {'text': text})

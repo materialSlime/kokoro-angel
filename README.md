@@ -21,3 +21,5 @@ The service accepts authenticated requests on port 18765.
 Use the menu to select a voice, read the clipboard or stop. The service unit expects the reader under ~/.local/share/kokoro-reader.
 
 The Hyprland bindings use Super+A for playback and Super+D for the menu.
+
+The toggle now checks the Wayland primary selection before the clipboard.

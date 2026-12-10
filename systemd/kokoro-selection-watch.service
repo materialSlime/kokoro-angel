@@ -1,0 +1,12 @@
+[Unit]
+Description=Kokoro selection change watcher
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/share/kokoro-reader/selection-watch.py
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+

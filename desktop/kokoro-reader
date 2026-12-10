@@ -36,6 +36,35 @@ def menu(prompt, choices):
     finally:
         submap('reset')
 
+def focused_window():
+    try:
+        return json.loads(subprocess.run(['hyprctl', 'activewindow', '-j'],
+                          capture_output=True, text=True, timeout=1, check=True).stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+
+def selection_or_clipboard(window=None):
+    # Wayland primary selection can survive after the highlight disappears.
+    # Only prefer it when the watcher saw a newer selection in this window.
+    clipboard = clipboard_text()
+    try:
+        path = Path.home()/'.cache/kokoro-reader/selections.json'
+        state = json.loads(path.read_text())
+        primary, copied = state['primary'], state['clipboard']
+        focused = (window if window is not None else focused_window()).get('address', '')
+        if not focused or primary.get('window') != focused or not primary.get('available'):
+            return clipboard
+        if not primary.get('timestamp', 0) or primary['timestamp'] <= copied.get('timestamp', 0):
+            return clipboard
+        # If a clipboard update is still being delivered, prefer the clipboard.
+        digest = lambda text: hashlib.sha256(text.encode()).hexdigest()
+        if clipboard and copied.get('digest') != digest(clipboard):
+            return clipboard
+        selected = clipboard_text(primary=True)
+        return selected if selected and digest(selected) == primary.get('digest') else clipboard
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return clipboard
+
 if __name__ == '__main__':
     action = sys.argv[1] if len(sys.argv)>1 else 'menu'
     if action == 'menu':
@@ -47,7 +76,7 @@ if __name__ == '__main__':
     if action == 'stop' or (action == 'toggle' and request('/status')['active']):
         request('/stop', {})
     elif action in ('read', 'toggle'):
-        text = (clipboard_text(primary=True) if action == 'toggle' else '') or clipboard_text()
+        text = selection_or_clipboard() if action == 'toggle' else clipboard_text()
         if text:
             request('/read', {'text': text})
         else:

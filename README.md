@@ -23,3 +23,5 @@ Use the menu to select a voice, read the clipboard or stop. The service unit exp
 The Hyprland bindings use Super+A for playback and Super+D for the menu.
 
 The toggle now checks the Wayland primary selection before the clipboard.
+
+The watcher checks selection freshness and the focused window. It stores hashes and timing information.

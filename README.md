@@ -27,3 +27,5 @@ The toggle now checks the Wayland primary selection before the clipboard.
 The watcher checks selection freshness and the focused window. It stores hashes and timing information.
 
 Install the userscript in Violentmonkey after replacing the token placeholder locally. Keep the generated copy private.
+
+The Stop and PreToolUse hooks read replies and progress updates. Install markdown-it-py for Markdown support.

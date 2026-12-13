@@ -29,3 +29,5 @@ The watcher checks selection freshness and the focused window. It stores hashes 
 Install the userscript in Violentmonkey after replacing the token placeholder locally. Keep the generated copy private.
 
 The Stop and PreToolUse hooks read replies and progress updates. Install markdown-it-py for Markdown support.
+
+Angel uses GTK 3, Cairo and GTK Layer Shell to show a portrait during speech.

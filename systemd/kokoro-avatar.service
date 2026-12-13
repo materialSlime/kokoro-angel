@@ -1,0 +1,12 @@
+[Unit]
+Description=Kokoro desktop avatar
+After=graphical-session.target kokoro-reader.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/share/kokoro-avatar/avatar.py
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+

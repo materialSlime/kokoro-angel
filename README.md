@@ -33,3 +33,5 @@ The Stop and PreToolUse hooks read replies and progress updates. Install markdow
 Angel uses GTK 3, Cairo and GTK Layer Shell to show a portrait during speech.
 
 Expression frames respond to the text. Bracketed mood headings can guide the portrait.
+
+The comparison script renders voice and frame combinations to separate videos using FFmpeg.

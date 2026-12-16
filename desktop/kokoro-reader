@@ -65,6 +65,16 @@ def selection_or_clipboard(window=None):
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         return clipboard
 
+def clean_for_window(text, window):
+    classes = (window.get('class', ''), window.get('initialClass', ''))
+    if any(c.lower() in ('obsidian', 'md.obsidian.obsidian') for c in classes if isinstance(c, str)):
+        sys.path.insert(0, str(Path.home()/'.local/share/kokoro-reader'))
+        from obsidian_text import clean_obsidian_text
+        text = clean_obsidian_text(text)
+        if not text:
+            raise ValueError('The Obsidian selection has no readable text.')
+    return text
+
 if __name__ == '__main__':
     action = sys.argv[1] if len(sys.argv)>1 else 'menu'
     if action == 'menu':
@@ -78,6 +88,6 @@ if __name__ == '__main__':
     elif action in ('read', 'toggle'):
         text = selection_or_clipboard() if action == 'toggle' else clipboard_text()
         if text:
-            request('/read', {'text': text})
+            request('/read', {'text': clean_for_window(text, focused_window())})
         else:
             notify('Clipboard is empty.')

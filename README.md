@@ -37,3 +37,5 @@ Expression frames respond to the text. Bracketed mood headings can guide the por
 The comparison script renders voice and frame combinations to separate videos using FFmpeg.
 
 The desktop client cleans up wiki links, tasks, callouts and formatting in Obsidian.
+
+Start kokoro-avatar-controls.service and open http://127.0.0.1:18873/ to adjust the grid, glow and background.

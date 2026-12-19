@@ -28,6 +28,27 @@ def voice():
         raise ValueError('The selected voice is unavailable. Choose a voice from the menu.')
     return v
 
+def validate_speed(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not .5 <= value <= 2.0:
+        raise ValueError('Speed must be between 0.5 and 2.0.')
+    return float(value)
+
+def speed():
+    return validate_speed(read_settings().get('speed', 2.0))
+
+def save_setting(name, value):
+    with lock:
+        data = read_settings()
+        data[name] = value
+        fd, temp = tempfile.mkstemp(prefix='settings-', dir=CONFIG)
+        try:
+            with os.fdopen(fd, 'w') as file:
+                json.dump(data, file)
+            os.chmod(temp, 0o600)
+            os.replace(temp, CONFIG/'settings.json')
+        finally:
+            if os.path.exists(temp): os.unlink(temp)
+
 def stop():
     global generation, worker, player, active, last_active
     with lock:
@@ -52,7 +73,7 @@ def chunks(text):
         if part: out.append(part)
     return out
 
-def run_job(text, selected, job):
+def run_job(text, selected, selected_speed, job):
     global worker, player, active, last_active, last_error, last_load
     path = None
     try:
@@ -77,7 +98,7 @@ def run_job(text, selected, job):
                 if generation != job: return
                 fd, path = tempfile.mkstemp(prefix='kokoro-', suffix='.wav', dir=os.environ.get('XDG_RUNTIME_DIR'))
                 os.close(fd)
-                current.stdin.write(json.dumps({'text': part, 'voice': selected, 'path': path})+'\n'); current.stdin.flush()
+                current.stdin.write(json.dumps({'text': part, 'voice': selected, 'speed': selected_speed, 'path': path})+'\n'); current.stdin.flush()
             line = current.stdout.readline()
             if not line: raise RuntimeError('Model worker stopped unexpectedly; check the service logs.')
             result = json.loads(line)
@@ -124,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized(): return self.reply(403, {'error':'Unauthorized'})
         try:
             if self.path == '/status':
-                with lock: data = {'loaded': bool(worker and worker.poll() is None), 'active':active, 'voice':voice(), 'languages':LANGS, 'last_error':last_error, 'load_seconds':last_load}
+                with lock: data = {'loaded': bool(worker and worker.poll() is None), 'active':active, 'voice':voice(),'speed':speed(), 'languages':LANGS, 'last_error':last_error, 'load_seconds':last_load}
                 return self.reply(200, data)
             self.reply(404, {'error':'Not found'})
         except Exception as e: self.reply(400, {'error':str(e)})
@@ -137,6 +158,10 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
             if self.path == '/stop':
                 stop(); return self.reply(200, {'ok':True})
+            if self.path == '/speed':
+                value = validate_speed(data.get('speed'))
+                save_setting('speed', value)
+                return self.reply(200, {'speed':value})
             if self.path == '/voice':
                 v = data.get('voice')
                 if v not in VOICES: raise ValueError('Voice unavailable in the installed model.')
@@ -150,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
                 stop()
                 with lock:
                     active = True; last_error = ''; job = generation
-                threading.Thread(target=run_job, args=(text,selected,job), daemon=True).start()
+                threading.Thread(target=run_job, args=(text,selected,speed(),job), daemon=True).start()
                 return self.reply(200, {'ok':True,'voice':selected})
             self.reply(404, {'error':'Not found'})
         except (ValueError, TypeError, json.JSONDecodeError) as e: self.reply(400, {'error':str(e)})

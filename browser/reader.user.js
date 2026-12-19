@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         Kokoro local reader
 // @namespace    local.kokoro.reader
-// @version      1.0
+// @version      1.1
 // @description  Read a selection or identifiable article with local Kokoro
 // @match        http://*/*
 // @match        https://*/*
 // @grant        GM_xmlhttpRequest
+// @grant        GM_registerMenuCommand
 // @connect      127.0.0.1
 // @run-at       document-idle
 // @noframes
@@ -18,12 +19,25 @@
   const root = host.attachShadow({mode:'closed'});
   root.innerHTML = `<style>
     :host { all: initial; } .wrap {font:13px system-ui,sans-serif;color:#eee;background:#20232a;padding:7px;border-radius:8px;box-shadow:0 2px 12px #0008;display:flex;gap:5px;align-items:center}
-    button {font:inherit;color:white;background:#454c5a;border:0;border-radius:4px;padding:6px 8px;cursor:pointer} button:hover {background:#636f80}
+    button {font:inherit;color:white;background:#454c5a;border:0;border-radius:4px;padding:6px 8px;cursor:pointer} button:hover {background:#636f80} button:focus-visible {outline:2px solid #9ae7ff;outline-offset:2px}
     .status {max-width:260px;overflow-wrap:anywhere} .status:empty {display:none}
-  </style><div class="wrap"><button data-action="selection">Read selection</button><button data-action="article">Read article</button><button data-action="stop">Stop</button><span class="status" role="status"></span></div>`;
+  </style><div class="wrap"><button data-action="selection">Read selection</button><button data-action="article">Read article</button><button data-action="stop">Stop</button><button data-action="hide" title="Hide controls; press Alt+Shift+K to bring them back" aria-label="Hide Kokoro controls; press Alt Shift K to show again">Hide</button><span class="status" role="status"></span></div>`;
   document.documentElement.appendChild(host);
   const status = root.querySelector('.status');
   let selection = '';
+  let hidden = false;
+  function toggleControls() {
+    hidden = !hidden;
+    host.style.display = hidden ? 'none' : '';
+    selection = '';
+  }
+  // The keyboard shortcut works even while the host itself is hidden.
+  window.addEventListener('keydown', e => {
+    if (!e.isTrusted || e.repeat || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.key.toLowerCase() !== 'k') return;
+    e.preventDefault();
+    toggleControls();
+  }, true);
+  if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Show or hide Kokoro controls', toggleControls);
   root.addEventListener('pointerdown', e => { if (e.isTrusted && e.target.dataset.action === 'selection') selection = String(window.getSelection()).trim(); });
   function send(path, payload) {
     status.textContent = 'Working…';
@@ -46,6 +60,7 @@
   root.addEventListener('click', e => {
     if (!e.isTrusted) return;
     const action=e.target.dataset.action;
+    if (action === 'hide') return toggleControls();
     if (action === 'stop') return send('stop',{});
     if (action === 'selection') {
       const text=selection || String(window.getSelection()).trim(); selection='';

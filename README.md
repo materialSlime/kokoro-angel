@@ -39,3 +39,5 @@ The comparison script renders voice and frame combinations to separate videos us
 The desktop client cleans up wiki links, tasks, callouts and formatting in Obsidian.
 
 Start kokoro-avatar-controls.service and open http://127.0.0.1:18873/ to adjust the grid, glow and background.
+
+Set the pace for the next reading. Hide the browser toolbar and restore it with Alt+Shift+K.

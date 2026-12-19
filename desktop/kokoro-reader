@@ -80,7 +80,11 @@ if __name__ == '__main__':
     if action == 'menu':
         state = request('/status')
         voices = [v for group in state['languages'].values() for v in group]
-        action = menu('Kokoro', ['read', 'stop', *voices])
+        action = menu('Kokoro', ['read', 'stop', 'speed', *voices])
+        if action == 'speed':
+            value = menu('Speed', ['0.5', '1', '1.25', '1.5', '2'])
+            if value:
+                request('/speed', {'speed': float(value)})
         if action in voices:
             request('/voice', {'voice': action})
     if action == 'stop' or (action == 'toggle' and request('/status')['active']):

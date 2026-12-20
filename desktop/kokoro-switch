@@ -1,0 +1,48 @@
+#!/usr/bin/python3
+"""Waybar and shortcut controls for automatic narration and Angel visibility."""
+import json
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path.home() / '.local/share/kokoro-reader'))
+import codex_control
+
+
+def stop_automatic():
+    try:
+        token = (codex_control.DIRECTORY / 'token').read_text().strip()
+        request = urllib.request.Request('http://127.0.0.1:18765/stop-automatic', data=b'{}',
+                    headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+        with urllib.request.urlopen(request, timeout=1):
+            pass
+    except (OSError, ValueError):
+        pass
+
+
+def main():
+    command = sys.argv[1] if len(sys.argv) > 1 else 'status'
+    if command in ('automatic', 'codex', 'avatar'):
+        automatic_command = command in ('automatic', 'codex')
+        marker = codex_control.DISABLED if automatic_command else codex_control.AVATAR_DISABLED
+        on = codex_control.toggle(marker)
+        if automatic_command and not on:
+            stop_automatic()
+        name = 'Automatic speech' if automatic_command else 'Angel avatar'
+        subprocess.run(['notify-send', name, 'On' if on else 'Off'], check=False)
+        subprocess.run(['pkill', '-RTMIN+11', '-x', 'waybar'], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif command == 'status':
+        automatic, avatar = codex_control.enabled(), codex_control.avatar_enabled()
+        # Signal waveform for automatic narration, robot for Angel. Both remain
+        # visible so the two independent states can be read at a glance.
+        print(json.dumps({'text': ('󱑽' if automatic else '󰻔') + '  ' + ('󰚩' if avatar else '󱙻'),
+            'class': 'on' if automatic else 'off',
+            'tooltip': f"Automatic speech: {'on' if automatic else 'off'}\nAngel: {'visible during speech' if avatar else 'hidden'}\nLeft-click: toggle automatic speech · Right-click: toggle Angel\nSuper+Shift+A: automatic speech · Super+Shift+S: Angel"}))
+    else:
+        raise SystemExit('Use: kokoro-switch [status|automatic|avatar]')
+
+
+if __name__ == '__main__':
+    main()

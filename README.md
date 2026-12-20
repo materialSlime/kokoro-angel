@@ -41,3 +41,5 @@ The desktop client cleans up wiki links, tasks, callouts and formatting in Obsid
 Start kokoro-avatar-controls.service and open http://127.0.0.1:18873/ to adjust the grid, glow and background.
 
 Set the pace for the next reading. Hide the browser toolbar and restore it with Alt+Shift+K.
+
+Super+Shift+A toggles automatic speech. Super+Shift+S toggles Angel. Add custom/kokoro to the Waybar module list.

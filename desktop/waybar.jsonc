@@ -1,0 +1,9 @@
+{
+  "custom/kokoro": {
+    "exec": "~/.local/bin/kokoro-switch status",
+    "on-click": "~/.local/bin/kokoro-switch automatic",
+    "on-click-right": "~/.local/bin/kokoro-switch avatar",
+    "return-type": "json",
+    "interval": 2,
+    "signal": 11
+}

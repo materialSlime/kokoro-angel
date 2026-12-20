@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+import codex_control
 import hmac, json, os, re, secrets, subprocess, sys, tempfile, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -171,6 +172,8 @@ class Handler(BaseHTTPRequestHandler):
                 text = data.get('text','')
                 if not isinstance(text,str) or not text.strip(): raise ValueError('There is no text to read.')
                 if len(text)>100000: raise ValueError('Text is too long (maximum 100,000 characters).')
+                if data.get('trigger') == 'automatic' and not codex_control.enabled():
+                    return self.reply(200, {'ok':True,'skipped':True})
                 selected = voice()
                 stop()
                 with lock:

@@ -10,13 +10,6 @@ def request(path, data=None):
     except urllib.error.HTTPError as e:
         raise RuntimeError(json.load(e).get('error',str(e))) from e
 
-def notify(msg): subprocess.run(['notify-send','Kokoro reader',msg], check=False)
-def clipboard_text(primary=False):
-    args = ['wl-paste', '--no-newline', '--type', 'text']
-    if primary: args.append('--primary')
-    result = subprocess.run(args, text=True, capture_output=True)
-    return result.stdout if result.returncode == 0 and result.stdout.strip() else ''
-
 def voice_name(voice):
     return voice.partition('_')[2].replace('_', ' ').title() or voice.title()
 
@@ -36,12 +29,71 @@ def menu(prompt, choices):
     finally:
         submap('reset')
 
+SOFT_PICKS = {'af_nicole', 'af_aoede', 'af_heart', 'af_bella', 'bf_emma', 'bf_isabella'}
+
+def voice_choices(languages):
+    """Build a voice list with searchable categories, with English first."""
+    entries = []
+    for language, voices in languages.items():
+        for voice in voices:
+            prefix = voice.partition('_')[0]
+            gender = {'f': 'female', 'm': 'male'}.get(prefix[1:2], 'voice')
+            accent = {'a': 'American English', 'b': 'British English'}.get(prefix[:1], language)
+            soft = voice in SOFT_PICKS
+            label = f'{voice_name(voice)} · {accent} · {gender}'
+            if soft: label += ' · soft silky'
+            entries.append((not soft, language != 'English', label, voice))
+    labels = {}
+    for _, _, label, voice in sorted(entries):
+        if label in labels: label += ' · ' + voice
+        labels[label] = voice
+    return labels
+
+def confirm_voice(voice):
+    try:
+        preview = request('/preview', {'voice': voice})
+    except RuntimeError as error:
+        notify(str(error))
+        return False
+    try:
+        choice = menu('Use ' + voice_name(voice) + '?', ['Use this voice', 'Choose another voice'])
+    finally:
+        try:
+            request('/stop-preview', {'preview_id': preview['preview_id']})
+        except (OSError, RuntimeError):
+            pass
+    if choice == 'Use this voice':
+        request('/voice', {'voice': voice})
+        notify('Voice: ' + voice_name(voice))
+        return True
+    return False
+
+def terminate(signum, frame):
+    raise SystemExit(128 + signum)
+signal.signal(signal.SIGTERM, terminate)
+def notify(msg): subprocess.run(['notify-send','Kokoro reader',msg], check=False)
+def clipboard_text(primary=False):
+    args = ['wl-paste', '--no-newline', '--type', 'text']
+    if primary: args.append('--primary')
+    result = subprocess.run(args, text=True, capture_output=True)
+    return result.stdout if result.returncode == 0 and result.stdout.strip() else ''
+
 def focused_window():
     try:
         return json.loads(subprocess.run(['hyprctl', 'activewindow', '-j'],
                           capture_output=True, text=True, timeout=1, check=True).stdout)
     except (OSError, ValueError, subprocess.SubprocessError):
         return {}
+
+def clean_for_window(text, window):
+    classes = (window.get('class', ''), window.get('initialClass', ''))
+    if any(c.lower() in ('obsidian', 'md.obsidian.obsidian') for c in classes if isinstance(c, str)):
+        sys.path.insert(0, str(Path.home()/'.local/share/kokoro-reader'))
+        from obsidian_text import clean_obsidian_text
+        text = clean_obsidian_text(text)
+        if not text:
+            raise ValueError('The Obsidian selection has no readable text.')
+    return text
 
 def selection_or_clipboard(window=None):
     # Wayland primary selection can survive after the highlight disappears.
@@ -65,33 +117,58 @@ def selection_or_clipboard(window=None):
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         return clipboard
 
-def clean_for_window(text, window):
-    classes = (window.get('class', ''), window.get('initialClass', ''))
-    if any(c.lower() in ('obsidian', 'md.obsidian.obsidian') for c in classes if isinstance(c, str)):
-        sys.path.insert(0, str(Path.home()/'.local/share/kokoro-reader'))
-        from obsidian_text import clean_obsidian_text
-        text = clean_obsidian_text(text)
-        if not text:
-            raise ValueError('The Obsidian selection has no readable text.')
-    return text
-
-if __name__ == '__main__':
-    action = sys.argv[1] if len(sys.argv)>1 else 'menu'
-    if action == 'menu':
-        state = request('/status')
-        voices = [v for group in state['languages'].values() for v in group]
-        action = menu('Kokoro', ['read', 'stop', 'speed', *voices])
-        if action == 'speed':
-            value = menu('Speed', ['0.5', '1', '1.25', '1.5', '2'])
-            if value:
-                request('/speed', {'speed': float(value)})
-        if action in voices:
-            request('/voice', {'voice': action})
-    if action == 'stop' or (action == 'toggle' and request('/status')['active']):
-        request('/stop', {})
-    elif action in ('read', 'toggle'):
-        text = selection_or_clipboard() if action == 'toggle' else clipboard_text()
-        if text:
-            request('/read', {'text': clean_for_window(text, focused_window())})
+def read_clipboard(window=None):
+    text = clipboard_text()
+    if not text: raise ValueError('Clipboard is empty or does not contain text.')
+    request('/read', {'text': clean_for_window(text, window or {})})
+try:
+    command = sys.argv[1] if len(sys.argv)>1 else 'menu'
+    if command in ('read', 'toggle'):
+        window = focused_window()
+        if command == 'toggle' and request('/status')['active']:
+            request('/stop', {})
+        elif command == 'read':
+            read_clipboard(window)
         else:
-            notify('Clipboard is empty.')
+            text = selection_or_clipboard()
+            if not text: raise ValueError('Selection and clipboard are empty or do not contain text.')
+            request('/read', {'text': clean_for_window(text, window)})
+    elif command == 'stop': request('/stop', {})
+    elif command == 'menu':
+        window = focused_window()
+        state = request('/status')
+        voices = voice_choices(state['languages'])
+        while True:
+            choice = menu('Kokoro · '+voice_name(state['voice'])+f" · {state['speed']:g}×", ['Read clipboard', 'Choose voice', 'Reading speed', 'Stop reading'])
+            if choice == 'Read clipboard':
+                read_clipboard(window)
+                break
+            if choice == 'Stop reading':
+                request('/stop', {})
+                break
+            if choice == 'Reading speed':
+                speeds = (0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
+                labels = {f'{v:g}×'+(' · current' if v == state['speed'] else ''): v for v in speeds}
+                selected = menu('Reading speed · next reading', list(labels))
+                if selected in labels:
+                    value = labels[selected]
+                    request('/speed', {'speed':value})
+                    notify(f'Reading speed: {value:g}×')
+                    break
+                continue
+            if choice == 'Choose voice':
+                selected_voice = False
+                while True:
+                    selected = menu('Voice', list(voices))
+                    if selected not in voices: break
+                    if confirm_voice(voices[selected]):
+                        selected_voice = True
+                        break
+                if selected_voice: break
+                continue
+            if '--return-on-dismiss' in sys.argv[2:]: sys.exit(2)
+            break
+    else: raise ValueError('Unknown command: '+command)
+except Exception as e:
+    notify('Service error: '+str(e))
+    sys.exit(1)

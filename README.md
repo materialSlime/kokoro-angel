@@ -43,3 +43,5 @@ Start kokoro-avatar-controls.service and open http://127.0.0.1:18873/ to adjust 
 Set the pace for the next reading. Hide the browser toolbar and restore it with Alt+Shift+K.
 
 Super+Shift+A toggles automatic speech. Super+Shift+S toggles Angel. Add custom/kokoro to the Waybar module list.
+
+MPRIS handles pause, resume and stop. Kokoro resumes eligible media it paused. The menu previews voices before saving.

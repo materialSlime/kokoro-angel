@@ -166,8 +166,29 @@ def play_chunk(path, job, mood):
             if player is output:
                 player = None
 
+ABBREVIATIONS = {
+    'dr.': 'Doctor', 'mr.': 'Mister', 'mrs.': 'Missus', 'ms.': 'Miz',
+    'prof.': 'Professor', 'e.g.': 'for example', 'i.e.': 'that is',
+}
+ABBREVIATION = re.compile(
+    r'(?<![\w./@-])(' + '|'.join(map(re.escape, ABBREVIATIONS)) + r')(\.*)(?![\w./@-])', re.I
+)
+
+
+def expand_abbreviation(match):
+    key = match.group(1).lower()
+    words = ABBREVIATIONS[key]
+    # An additional sentence stop after an abbreviation needs only one period.
+    if match.group(2):
+        return words + '.'
+    if key in ('e.g.', 'i.e.') and re.match(r'[ \t]*(?:\n|$)', match.string[match.end():]):
+        return words + '.'
+    return words
+
+
 def chunks(text):
     # Small chunks start playback sooner and stay below the model's token limit.
+    text = ABBREVIATION.sub(expand_abbreviation, text)
     parts = re.split(r'(?<=[.!?。！？])\s+|\n+', text.strip())
     out = []
     for part in parts:
@@ -223,8 +244,30 @@ def group_sentences(parts, mood):
     return grouped
 
 
+SPOKEN_REFERENCE = re.compile(
+    r'(?P<url>(?:https?://|www\.)[^\s<>"\x27]+)'
+    r'|(?<![\w./])(?P<whole>[0-9]+)\.(?P<fraction>[0-9]+)(?![\w/]|\.\w)'
+    r'|(?<=\w)\.py(?:\.$|(?=$|[\s,;:!?)\]"\x27]))',
+    re.I,
+)
+
+
+def pronounce_reference(match):
+    if match['url']:
+        # Keep sentence punctuation outside the address.
+        address = re.sub(r'(?<=\w)\.(?=\w)', ' dot ', match['url'])
+        scheme, separator, rest = address.partition('://')
+        if separator:
+            return ' '.join(scheme.upper()) + separator + rest
+        return address
+    if match['fraction']:
+        return match['whole'] + ' point ' + ' '.join(match['fraction'])
+    # Kokoro reads the Python extension as "pie" without a letter break.
+    return ' dot P Y'
+
+
 def synthesis_text(part):
-    return part
+    return SPOKEN_REFERENCE.sub(pronounce_reference, part)
 
 
 def synthesize(part, selected, selected_speed, job, path):

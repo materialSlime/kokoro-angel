@@ -45,3 +45,5 @@ Set the pace for the next reading. Hide the browser toolbar and restore it with 
 Super+Shift+A toggles automatic speech. Super+Shift+S toggles Angel. Add custom/kokoro to the Waybar module list.
 
 MPRIS handles pause, resume and stop. Kokoro resumes eligible media it paused. The menu previews voices before saving.
+
+The reader expands common abbreviations, decimal points, URL dots and Python extensions. Codex reads visible link labels and skips code blocks.

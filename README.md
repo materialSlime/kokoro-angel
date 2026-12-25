@@ -47,3 +47,5 @@ Super+Shift+A toggles automatic speech. Super+Shift+S toggles Angel. Add custom/
 MPRIS handles pause, resume and stop. Kokoro resumes eligible media it paused. The menu previews voices before saving.
 
 The reader expands common abbreviations, decimal points, URL dots and Python extensions. Codex reads visible link labels and skips code blocks.
+
+Short sentences with a shared expression can play together. The reader prepares one clip ahead and trims quiet padding.

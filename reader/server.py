@@ -313,7 +313,7 @@ def run_job(text, selected, selected_speed, job):
     global player, active, active_kind, active_source, preview_id, last_active, last_error, expression, paused
     try:
         previous_expression, neutral_count = 'neutral', 0
-        parts = iter(speech_chunks(text, group=False))
+        parts = iter(speech_chunks(text, group=True))
         current = next(parts, None)
         if current is None:
             return
@@ -431,7 +431,7 @@ class Handler(BaseHTTPRequestHandler):
                 text = data.get('text','')
                 if not isinstance(text,str) or not text.strip(): raise ValueError('There is no text to read.')
                 if len(text)>100000: raise ValueError('Text is too long (maximum 100,000 characters).')
-                parts = speech_chunks(text, group=False)
+                parts = speech_chunks(text, group=True)
                 if not parts: raise ValueError('There is no spoken text to read.')
                 source = data.get('source')
                 if source is not None and (not isinstance(source, str) or len(source) > 80):

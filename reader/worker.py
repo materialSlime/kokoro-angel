@@ -49,7 +49,7 @@ for line in sys.stdin:
         if code:
             raise RuntimeError((lib.kokopop_last_error() or b'Synthesis failed').decode(errors='replace'))
         try:
-            playback = audio
+            playback = playback_audio(audio)
             if lib.kokopop_write_wav(os.fsencode(req['path']), c.byref(playback)):
                 raise RuntimeError('Failed to write audio')
             result = {'seconds': time.monotonic()-t, 'audio_seconds': playback.count / playback.rate}

@@ -49,3 +49,11 @@ MPRIS handles pause, resume and stop. Kokoro resumes eligible media it paused. T
 The reader expands common abbreviations, decimal points, URL dots and Python extensions. Codex reads visible link labels and skips code blocks.
 
 Short sentences with a shared expression can play together. The reader prepares one clip ahead and trims quiet padding.
+
+## Build the Vulkan runtime
+
+Codex wrote [build-runtime.sh](build-runtime.sh) to fetch the pinned Kokopop source, build the shared libraries and verify the model with SHA-256. Install Git, CMake, a C++ compiler, curl, Vulkan development headers, glslc, glslang and SPIR-V headers. AMD users need a working Vulkan driver such as RADV.
+
+Run `./build-runtime.sh` for the default user installation or `./build-runtime.sh /path/to/reader` to choose a different directory. Set `KOKORO_JOBS` to limit compilation parallelism. The script uses an empty destination for the runtime and model.
+
+[Source](https://github.com/tterrasson/kokopop/tree/73ed5710cb37ca0384bc4bfdd7138d13605c9a88) · [Model](https://huggingface.co/tterrasson/Kokoro-GGUF)

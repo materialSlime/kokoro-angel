@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent
 READER = ROOT.parent / 'kokoro-reader'
 sys.path.insert(0, str(READER))
 from expression import expression_for
-from normalize import normalize_text
+from server import synthesis_text
 
 VOICES = ('af_heart', 'af_bella', 'bf_emma', 'bf_isabella')
 LINES = (
@@ -91,7 +91,7 @@ def synthesize(temp, voices):
             for index, (mood, text) in enumerate(LINES):
                 log(f'Generating {voice}: {mood} ({index + 1}/{len(LINES)})')
                 path = temp / f'{voice}-{index}.wav'
-                proc.stdin.write(json.dumps({'text': normalize_text(text), 'voice': voice, 'path': str(path)}) + '\n')
+                proc.stdin.write(json.dumps({'text': synthesis_text(text), 'voice': voice, 'path': str(path)}) + '\n')
                 proc.stdin.flush()
                 line = proc.stdout.readline()
                 if not line:

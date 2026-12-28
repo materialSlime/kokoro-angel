@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import hashlib, json, signal, subprocess, sys, urllib.request, urllib.error
+import shutil, hashlib, json, signal, subprocess, sys, urllib.request, urllib.error
 from pathlib import Path
 BASE = 'http://127.0.0.1:18765'
 def request(path, data=None):
@@ -14,17 +14,23 @@ def voice_name(voice):
     return voice.partition('_')[2].replace('_', ' ').title() or voice.title()
 
 def submap(name):
+    if not shutil.which('hyprctl'):
+        return
     subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.submap("{name}")'],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 def menu(prompt, choices):
-    # Size the menu to its choices and the focused screen.
-    style = str(Path.home()/'.config/worf/style.css')
+    worf = Path.home() / '.local/bin/worf'
+    launcher = str(worf) if worf.is_file() else shutil.which('wofi')
+    if not launcher:
+        raise RuntimeError('Install Wofi or Worf to use the menu.')
+    args = [launcher, '--show', 'dmenu', '--prompt', prompt]
+    style = Path.home() / '.config/worf/style.css'
+    if launcher == str(worf) and style.exists():
+        args.extend(['--style', str(style)])
     try:
         submap('menu')
-        proc = subprocess.run([str(Path.home()/'.local/bin/worf'), '--show', 'dmenu',
-                               '--style', style, '--prompt', prompt],
-                              input='\n'.join(choices), text=True, capture_output=True)
+        proc = subprocess.run(args, input='\n'.join(choices), text=True, capture_output=True)
         return proc.stdout.strip() if proc.returncode == 0 else ''
     finally:
         submap('reset')

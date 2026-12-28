@@ -4,7 +4,11 @@ Read copied text aloud locally on Linux. The reader runs on loopback and loads K
 
 This repository reconstructs the project from its original clipboard service and later working files. Codex assisted with implementation, documentation and portability.
 
-## Setup
+## Install
+
+Install Python 3 with PyGObject, GStreamer playback and PulseAudio plugins, markdown-it-py, wl-clipboard, libnotify and Wofi. For Angel add Pillow, Pycairo, GTK 3 and GTK Layer Shell. Run `./install.sh` in a graphical session. It builds a missing runtime, installs the files and starts the reader and selection watcher. Use `systemctl --user start kokoro-avatar.service` for Angel.
+
+## Run from the checkout
 
 Use Python 3, wl-clipboard, PipeWire, libnotify and a Vulkan driver. Place the Kokopop installation in `reader/runtime` and the model at `reader/kokoro.gguf`. Run these commands from the checkout.
 
@@ -57,3 +61,21 @@ Codex wrote [build-runtime.sh](build-runtime.sh) to fetch the pinned Kokopop sou
 Run `./build-runtime.sh` for the default user installation or `./build-runtime.sh /path/to/reader` to choose a different directory. Set `KOKORO_JOBS` to limit compilation parallelism. The script uses an empty destination for the runtime and model.
 
 [Source](https://github.com/tterrasson/kokopop/tree/73ed5710cb37ca0384bc4bfdd7138d13605c9a88) · [Model](https://huggingface.co/tterrasson/Kokoro-GGUF)
+
+
+## Desktop integration
+
+Merge the examples in desktop/bindings.lua into your Hyprland configuration. They use the local bind and exec helpers. Start the watcher and avatar at login through your compositor if desired. Merge desktop/waybar.jsonc into your Waybar configuration and add custom/kokoro to a module list.
+
+The installer generates a private script at `~/.local/share/kokoro-reader/kokoro-reader.user.js`. Paste that file into Violentmonkey. For Codex, copy the three Python files in codex/ into `~/.codex/hooks/` and merge the events below into `~/.codex/hooks.json`. Replace the paths with absolute paths for your account and review the hooks in /hooks.
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [{"hooks": [{"type": "command", "command": "/usr/bin/python3 /home/user/.codex/hooks/kokoro-progress.py", "timeout": 3}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "/usr/bin/python3 /home/user/.codex/hooks/kokoro-response.py", "timeout": 5}]}]
+  }
+}
+```
+
+See [Angel's controls and recording guide](avatar/README.md) for visual settings and performance exports.

@@ -1,73 +1,80 @@
 # Kokoro Desktop
 
-Read copied text aloud locally on Linux. The reader runs on loopback and loads Kokoro on demand. The service releases the model after ten idle minutes.
+Kokoro Desktop reads selected or copied text aloud on Linux and shows **Angel**, an animated hologram, while it speaks. It runs a local Kokoro speech service and connects it to Hyprland shortcuts, Waybar, browser reading controls and optional Codex hooks.
 
-This repository reconstructs the project from its original clipboard service and later working files. Codex assisted with implementation, documentation and portability.
+This setup grew out of a personal Hyprland desktop. The instructions below assume an existing Hyprland session, Waybar, PipeWire audio and a working Vulkan driver. The menu uses `~/.local/bin/worf` when present and otherwise looks for Wofi. The included Lua bindings use helpers from the original configuration; standard Hyprland examples are provided below.
+
+The repository reconstructs the project's development from working files. Codex assisted with implementation, documentation and portability. **The install path has not yet been verified end to end on a clean machine.**
 
 ## Install
 
-Install Python 3 with PyGObject, GStreamer playback and PulseAudio plugins, markdown-it-py, wl-clipboard, libnotify and Wofi. For Angel add Pillow, Pycairo, GTK 3 and GTK Layer Shell. Run `./install.sh` in a graphical session. It builds a missing runtime, installs the files and starts the reader and selection watcher. Use `systemctl --user start kokoro-avatar.service` for Angel.
+### 1. Install dependencies
 
-## Run from the checkout
-
-Use Python 3, wl-clipboard, PipeWire, libnotify and a Vulkan driver. Place the Kokopop installation in `reader/runtime` and the model at `reader/kokoro.gguf`. Run these commands from the checkout.
+On Arch Linux, install these packages from a terminal:
 
 ```sh
-mkdir -p ~/.config/kokoro-reader
-python3 -c 'import pathlib,secrets; p=pathlib.Path.home()/".config/kokoro-reader/token"; p.touch(mode=0o600,exist_ok=False); p.write_text(secrets.token_hex(32))'
-python3 reader/server.py
+sudo pacman -S --needed base-devel cmake git curl vulkan-headers shaderc glslang spirv-headers \
+  python python-gobject python-cairo python-pillow python-markdown-it-py gtk3 gtk-layer-shell \
+  gstreamer gst-plugins-base gst-plugins-good pipewire-pulse wl-clipboard libnotify playerctl
 ```
 
-In another terminal, copy some text and run `desktop/kokoro-reader read`. Use `desktop/kokoro-reader stop` to stop.
+Install Wofi if you do not have Worf at `~/.local/bin/worf`. Install a Vulkan driver appropriate for your GPU; for example, AMD systems can use RADV. Other distributions need equivalent packages and a systemd user session.
 
-The service accepts authenticated requests on port 18765.
+### 2. Download and install
 
-Use the menu to select a voice, read the clipboard or stop. The service unit expects the reader under ~/.local/share/kokoro-reader.
+Run this inside your Hyprland session:
 
-The Hyprland bindings use Super+A for playback and Super+D for the menu.
+```sh
+git clone https://github.com/materialSlime/kokoro-desktop.git
+cd kokoro-desktop
+./install.sh
+```
 
-The toggle now checks the Wayland primary selection before the clipboard.
+On a first install, the script builds the pinned Kokopop Vulkan runtime and downloads the model. It places application files under `~/.local/share/`, commands under `~/.local/bin/`, and user services under `~/.config/systemd/user/`. It creates a private access token, enables and starts the reader, and starts the selection watcher for the current session. It does not configure Hyprland or Waybar for you.
 
-The watcher checks selection freshness and the focused window. It stores hashes and timing information.
+The build needs network access and can take time. `KOKORO_JOBS=2 ./install.sh` limits parallel compilation. If an incomplete runtime or model already exists, the build script asks for an empty destination; inspect the existing files before replacing them.
 
-Install the userscript in Violentmonkey after replacing the token placeholder locally. Keep the generated copy private.
+### 3. Add shortcuts and start Angel
 
-The Stop and PreToolUse hooks read replies and progress updates. Install markdown-it-py for Markdown support.
+For a standard `hyprland.conf`, add the following lines and reload Hyprland. Adjust the modifier or keys if they conflict with your existing shortcuts:
 
-Angel uses GTK 3, Cairo and GTK Layer Shell to show a portrait during speech.
+```ini
+bind = SUPER, A, exec, ~/.local/bin/kokoro-reader toggle
+bind = SUPER, D, exec, ~/.local/bin/kokoro-reader menu
+bind = SUPER SHIFT, A, exec, ~/.local/bin/kokoro-switch automatic
+bind = SUPER SHIFT, S, exec, ~/.local/bin/kokoro-switch avatar
+exec-once = systemctl --user start kokoro-selection-watch.service kokoro-avatar.service
+```
 
-Expression frames respond to the text. Bracketed mood headings can guide the portrait.
+If your Hyprland configuration uses Lua helpers instead, adapt the examples in [`desktop/bindings.lua`](desktop/bindings.lua). The watcher and avatar units have no enable target, so start them at login as shown. To start Angel in the current session without logging out:
 
-The comparison script renders voice and frame combinations to separate videos using FFmpeg.
+```sh
+systemctl --user start kokoro-avatar.service
+```
 
-The desktop client cleans up wiki links, tasks, callouts and formatting in Obsidian.
+### 4. Add Waybar controls
 
-Start kokoro-avatar-controls.service and open http://127.0.0.1:18873/ to adjust the grid, glow and background.
+Merge the `custom/kokoro` object from [`desktop/waybar.jsonc`](desktop/waybar.jsonc) into your Waybar configuration, and add `custom/kokoro` to your chosen `modules-left`, `modules-center` or `modules-right` list. Restart Waybar to load it. Left-click toggles automatic narration; right-click hides or shows Angel. The icon glyphs need a compatible Nerd Font.
 
-Set the pace for the next reading. Hide the browser toolbar and restore it with Alt+Shift+K.
+### 5. Try it
 
-Super+Shift+A toggles automatic speech. Super+Shift+S toggles Angel. Add custom/kokoro to the Waybar module list.
+Select text and press **Super+A**. If no fresh selection is available, the reader uses the clipboard. Press Super+A again to stop the current reading. **Super+D** opens the menu for reading the clipboard, choosing a voice, changing speed and stopping playback. A voice plays a preview before you confirm it.
 
-MPRIS handles pause, resume and stop. Kokoro resumes eligible media it paused. The menu previews voices before saving.
+For a quick check without adding shortcuts, copy text and run:
 
-The reader expands common abbreviations, decimal points, URL dots and Python extensions. Codex reads visible link labels and skips code blocks.
+```sh
+~/.local/bin/kokoro-reader read
+```
 
-Short sentences with a shared expression can play together. The reader prepares one clip ahead and trims quiet padding.
+**Super+Shift+A** switches automatic narration off or on; manual reading remains available. **Super+Shift+S** switches Angel's visibility independently. Media controls can pause and resume Kokoro through MPRIS, and eligible media paused by Kokoro can resume afterwards.
 
-## Build the Vulkan runtime
+## Optional integrations
 
-Codex wrote [build-runtime.sh](build-runtime.sh) to fetch the pinned Kokopop source, build the shared libraries and verify the model with SHA-256. Install Git, CMake, a C++ compiler, curl, Vulkan development headers, glslc, glslang and SPIR-V headers. AMD users need a working Vulkan driver such as RADV.
+**Browser:** Install Violentmonkey, then create a userscript using the contents of `~/.local/share/kokoro-reader/kokoro-reader.user.js`, generated by the installer. That file contains your private service token; keep it private. Its toolbar can be hidden and restored with Alt+Shift+K.
 
-Run `./build-runtime.sh` for the default user installation or `./build-runtime.sh /path/to/reader` to choose a different directory. Set `KOKORO_JOBS` to limit compilation parallelism. The script uses an empty destination for the runtime and model.
+**Obsidian:** The desktop reader cleans common Markdown and Obsidian markup when reading text from an active Obsidian window. Select text and use Super+A, or copy it and use the menu.
 
-[Source](https://github.com/tterrasson/kokopop/tree/73ed5710cb37ca0384bc4bfdd7138d13605c9a88) · [Model](https://huggingface.co/tterrasson/Kokoro-GGUF)
-
-
-## Desktop integration
-
-Merge the examples in desktop/bindings.lua into your Hyprland configuration. They use the local bind and exec helpers. Start the watcher and avatar at login through your compositor if desired. Merge desktop/waybar.jsonc into your Waybar configuration and add custom/kokoro to a module list.
-
-The installer generates a private script at `~/.local/share/kokoro-reader/kokoro-reader.user.js`. Paste that file into Violentmonkey. For Codex, copy the three Python files in codex/ into `~/.codex/hooks/` and merge the events below into `~/.codex/hooks.json`. Replace the paths with absolute paths for your account and review the hooks in /hooks.
+**Codex:** Copy the three Python files in `codex/` to `~/.codex/hooks/`, install `markdown-it-py`, and merge the following events into `~/.codex/hooks.json`. Replace `/home/user` with your actual home directory and review the installed hooks in `/hooks`. These hooks send progress and final replies to the local reader.
 
 ```json
 {
@@ -78,4 +85,20 @@ The installer generates a private script at `~/.local/share/kokoro-reader/kokoro
 }
 ```
 
-See [Angel's controls and recording guide](avatar/README.md) for visual settings and performance exports.
+## Angel
+
+Angel fades in during speech and uses text cues to choose expressions. Start the visual editor with `systemctl --user start kokoro-avatar-controls.service`, then open <http://127.0.0.1:18873/>. The [Angel guide](avatar/README.md) covers visual settings, startup and comparison recordings.
+
+## Troubleshooting
+
+- Check the reader with `systemctl --user status kokoro-reader.service` and view errors with `journalctl --user -u kokoro-reader.service -b`.
+- Check `kokoro-selection-watch.service` if selected text is stale; copied text remains available through the menu.
+- Check `kokoro-avatar.service` if speech works but Angel does not appear. Angel only appears during reading when its visibility toggle is on.
+- If the menu fails to open, check that `~/.local/bin/worf` exists or that `wofi` is on your PATH.
+- If the runtime fails to build, check the dependency list and your Vulkan development packages. The runtime build has not been validated on a clean installation.
+
+## How it fits together
+
+The reader listens on `127.0.0.1:18765` and requires the token in `~/.config/kokoro-reader/token`. It loads the model on demand and releases it after ten idle minutes. The desktop commands send requests to that service; the watcher tracks selection freshness; Angel follows playback and text-based expression cues. The visual editor is a separate local service.
+
+[`build-runtime.sh`](build-runtime.sh), written by Codex, builds a pinned [Kokopop revision](https://github.com/tterrasson/kokopop/tree/73ed5710cb37ca0384bc4bfdd7138d13605c9a88) and verifies the downloaded [Kokoro model](https://huggingface.co/tterrasson/Kokoro-GGUF) using SHA-256. Run it with a destination argument to build elsewhere; it expects that destination's `runtime` and `kokoro.gguf` paths to be absent.

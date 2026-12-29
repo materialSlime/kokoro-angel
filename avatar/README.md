@@ -1,21 +1,53 @@
-# Angel: Kokoro avatar
+# Angel avatar
 
-Angel appears at the top center while Kokoro is reading, including Codex, clipboard, and browser requests. She is click-through and fades away when the pointer approaches or reading stops. Rounded, embossed glass hexagons sit behind her. Along the portrait's outer edge, changing 9×9 and 15×15 pixel gaps emit glows sampled from the neutral portrait; the face is protected. The hologram retains its torso fade and 95% maximum opacity.
+Angel is the optional holographic portrait for Kokoro Desktop. She appears during speech and fades out when playback ends or the pointer approaches. Her expression follows approximate cues in the text, including recognized mood headings; it is not derived from the audio itself. The renderer blends the supplied expression images, with a pixel grid, glowing edges and glass hexagons behind the portrait.
 
-Press Super+Shift+S or right-click the Kokoro icon in Waybar to hide or show Angel independently of speech. Super+Shift+A or a left-click on that icon separately controls automatic narration across supported app integrations. Both settings persist across sessions; manually started readings still work when automatic narration is off.
+Complete the [main installation guide](../README.md) before starting Angel. GTK 3, GTK Layer Shell, Pycairo and Pillow are required in the graphical session.
 
-The active `frames-v5/` set contains happy, curious, concerned, tender, playful and longing expressions; `frames-v5-expanded/` adds two generated intermediate frames for each and three frames each for sadness, surprise, and anger. The shared neutral portrait and blink images are in the avatar directory. The renderer blends complete images during expression changes without geometric warping or facial patches. Kokoro uses recognized emotion-section headings when present, or approximate English text cues otherwise; it does not analyze the audio.
+## Start and hide Angel
 
-The renderer samples each existing portrait onto a fixed grid of larger, spaced cyan-blue squares when it starts, with softened contrast, brighter saturated color, a little more bloom, strengthened portrait opacity and transparent gaps. The portrait is displayed at 120% of its original size in a taller overlay. This is a visual effect: the source PNGs and their expressions remain unchanged. The glass hexagons are drawn separately behind her.
+Start the service in your Hyprland session:
 
-For temporary visual controls, run `systemctl --user start kokoro-avatar-controls.service` and open `http://127.0.0.1:18873/`. Controls are grouped into matrix and color, portrait and fade, glowing edge pixels, glass hexagons, and signal and behavior. A feathered background dimmer sits behind the portrait; its strength, width, height, and softness are in Portrait and fade. Choose an expression and a light, dark, split, or checkerboard background to inspect the preview. The desktop avatar rebuilds its frames after slider movement stops, which may take several seconds. Settings persist in `~/.config/kokoro-avatar/visual-settings.json`; reset an individual group or all settings to the original defaults. Stop the temporary page with `systemctl --user stop kokoro-avatar-controls.service`. It is not enabled at login.
+```sh
+systemctl --user start kokoro-avatar.service
+```
 
-Hyprland starts the `kokoro-avatar.service` user service through `~/.config/hypr/autostart.lua`. To disable it at login, remove the Kokoro companion line there. To stop or start it in the current session, run `systemctl --user stop kokoro-avatar.service` or `systemctl --user start kokoro-avatar.service`.
+The service displays Angel when the reader is speaking. Stop it with `systemctl --user stop kokoro-avatar.service`. For startup on each Hyprland session, add the `exec-once` line shown in the main guide; this service does not have an enable target.
 
-## Record a comparison
+After adding the example controls, **Super+Shift+S** or a right-click on the Waybar Kokoro module toggles Angel's visibility. **Super+Shift+A** or a left-click toggles automatic narration independently. Manual reading remains available when automatic narration is off.
 
-Run `~/.local/share/kokoro-avatar/record-comparison.py` to create seven separate MP4s in a dated folder in `~/Videos/Angel/`: v5, v6, and v7 each with Bella, then v7 with Heart, Bella, Emma, and Isabella. Bella with v7 appears in both groups so each group is complete. Each video repeats the same lines to demonstrate neutral and all six text-recognized expressions. The v5 set has no neutral of its own, so the original `avatar.png` and original blink frames are used for it. All three sets are shown with the current renderer's effects for a consistent comparison, rather than reproducing their historical renderers.
+## Adjust her appearance
 
-This creates the videos directly from the avatar frames on a plain background. It does not capture the screen, wallpaper, microphone, or other applications. Speech is generated locally using the installed Kokoro model and Vulkan; the script does not change the current voice or interrupt reader playback. FFmpeg, Cairo, and Pillow are required. Use `--output-dir /path/to/folder` to choose a different destination, or `--fps 30` to change the frame rate. Existing output files are not overwritten.
+Start the local editor:
 
-To record just the three visual versions with Nicole, run `~/.local/share/kokoro-avatar/record-comparison.py --visuals-only --visual-voice af_nicole`. The `--visual-voice` option also accepts the four voices in the default comparison.
+```sh
+systemctl --user start kokoro-avatar-controls.service
+```
+
+Open <http://127.0.0.1:18873/>. The controls cover the pixel grid, color, opacity, portrait fade, edge glow, hexagons, background dimming and signal effects. Choose an expression and preview background to inspect changes. The desktop avatar rebuilds its frames after slider movement stops, which can take several seconds. Settings are saved in `~/.config/kokoro-avatar/visual-settings.json`.
+
+Stop the editor when finished:
+
+```sh
+systemctl --user stop kokoro-avatar-controls.service
+```
+
+The active images are in `frames-v5/` and `frames-v5-expanded/`, with the neutral and blink images in the avatar directory. The effects are rendered over these images; the source files are not changed when you adjust sliders.
+
+## Record comparisons
+
+Install FFmpeg alongside the avatar dependencies, then run:
+
+```sh
+~/.local/share/kokoro-avatar/record-comparison.py
+```
+
+The script generates separate MP4 files in a timestamped folder under `~/Videos/Angel/`. It compares the v5, v6 and v7 visual sets with Bella, and v7 with Heart, Bella, Emma and Isabella. Each uses the same demonstration text. The videos are rendered from avatar images on a plain background, with locally generated speech; they do not record the desktop, wallpaper or microphone.
+
+Use `--output-dir /path/to/folder` to choose a location and `--fps 30` to change the frame rate. To record the three visual sets with Nicole:
+
+```sh
+~/.local/share/kokoro-avatar/record-comparison.py --visuals-only --visual-voice af_nicole
+```
+
+If Angel does not appear, check `systemctl --user status kokoro-avatar.service` and `journalctl --user -u kokoro-avatar.service -b`. Confirm that speech is playing and Angel is enabled using the visibility toggle.

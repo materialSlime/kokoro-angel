@@ -2,6 +2,16 @@
 
 Kokoro Desktop reads selected or copied text aloud on Linux and shows **Angel**, an animated hologram, while it speaks. It runs a local Kokoro speech service and connects it to Hyprland shortcuts, Waybar, browser reading controls and optional Codex hooks.
 
+![Angel rendered with her default appearance](docs/images/angel-neutral.png)
+
+*Angel rendered on a clean background using the project renderer.*
+
+The reader menu and Waybar controls on the original Hyprland setup:
+
+![Kokoro reader menu in Worf](docs/images/worf-menu.png)
+
+![Kokoro automatic speech and Angel controls in Waybar](docs/images/waybar-kokoro.png)
+
 This setup grew out of a personal Hyprland desktop. The instructions below assume an existing Hyprland session, Waybar, PipeWire audio and a working Vulkan driver. The menu uses `~/.local/bin/worf` when present and otherwise looks for Wofi. The included Lua bindings use helpers from the original configuration; standard Hyprland examples are provided below.
 
 The repository reconstructs the project's development from working files. Codex assisted with implementation, documentation and portability. **The install path has not yet been verified end to end on a clean machine.**
@@ -87,7 +97,7 @@ For a quick check without adding shortcuts, copy text and run:
 
 ## Angel
 
-Angel fades in during speech and uses text cues to choose expressions. Start the visual editor with `systemctl --user start kokoro-avatar-controls.service`, then open <http://127.0.0.1:18873/>. The [Angel guide](avatar/README.md) covers visual settings, startup and comparison recordings.
+Angel fades in during speech and uses text cues to choose expressions. The [Angel guide](avatar/README.md) covers visual settings, startup and voice comparison recordings.
 
 ## Troubleshooting
 
@@ -99,6 +109,6 @@ Angel fades in during speech and uses text cues to choose expressions. Start the
 
 ## How it fits together
 
-The reader listens on `127.0.0.1:18765` and requires the token in `~/.config/kokoro-reader/token`. It loads the model on demand and releases it after ten idle minutes. The desktop commands send requests to that service; the watcher tracks selection freshness; Angel follows playback and text-based expression cues. The visual editor is a separate local service.
+The reader listens on `127.0.0.1:18765` and requires the token in `~/.config/kokoro-reader/token`. It loads the model on demand and releases it after ten idle minutes. The desktop commands send requests to that service; the watcher tracks selection freshness; Angel follows playback and text-based expression cues.
 
 [`build-runtime.sh`](build-runtime.sh), written by Codex, builds a pinned [Kokopop revision](https://github.com/tterrasson/kokopop/tree/73ed5710cb37ca0384bc4bfdd7138d13605c9a88) and verifies the downloaded [Kokoro model](https://huggingface.co/tterrasson/Kokoro-GGUF) using SHA-256. Run it with a destination argument to build elsewhere; it expects that destination's `runtime` and `kokoro.gguf` paths to be absent.

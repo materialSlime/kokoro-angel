@@ -1,4 +1,4 @@
-"""Shared slider defaults and validation for Angel's temporary controls."""
+"""Visual defaults and validation for Angel."""
 import json
 import math
 from pathlib import Path

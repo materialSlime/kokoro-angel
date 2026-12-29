@@ -13,7 +13,7 @@ if [[ ! -f "$reader/runtime/lib/libkokopop.so" || ! -f "$reader/kokoro.gguf" ]];
 fi
 install -m 644 reader/*.py "$reader/"
 install -m 755 desktop/kokoro-reader desktop/kokoro-switch "$bin/"
-install -m 644 avatar/*.py avatar/*.html avatar/*.png "$avatar/"
+install -m 644 avatar/*.py avatar/*.png "$avatar/"
 chmod +x "$avatar/record-comparison.py"
 cp -r avatar/frames-v* "$avatar/"
 install -m 644 systemd/*.service "$units/"

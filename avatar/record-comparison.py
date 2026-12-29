@@ -42,33 +42,11 @@ def log(message):
 
 
 def renderer(version):
-    """Use the current renderer with the original images from each set."""
+    """Load the active Angel renderer and its expression frames."""
     module = types.ModuleType('angel_comparison_' + version)
     module.__file__ = str(ROOT / 'avatar.py')
     source = (ROOT / 'avatar.py').read_text()
     exec(compile(source, module.__file__, 'exec'), module.__dict__)
-    directory = ROOT / ('frames-' + version)
-    module.FRAMES = directory
-    # Keep the earlier saved versions in their own original visual style.
-    module.DOT_MATRIX = False
-    neutral = directory / 'neutral.png'
-    if not neutral.exists():
-        # The oldest set stored its shared neutral and blink images outside
-        # the expression directory.
-        neutral = ROOT / 'avatar.png'
-    module.normal = cairo.ImageSurface.create_from_png(str(neutral))
-    module.EDGE_MASK, module.PIXEL_MASKS, module.PIXEL_GLOWS = module.portrait_edge_mask()
-    module.BASE = module.prepared_frame(module.normal)
-    module.POSES = {}
-    # Historical frame sets have no matching v8 breeze images.
-    module.HAIR_POSES = {}
-    for mood in ('happy', 'curious', 'concerned', 'tender', 'playful', 'longing'):
-        images = sorted(directory.glob(mood + '-[0-9].png'))
-        if not images:
-            raise RuntimeError(f'No {mood} frames in {directory}')
-        module.POSES[mood] = [module.prepared_frame(cairo.ImageSurface.create_from_png(str(p))) for p in images]
-    blinks = sorted(directory.glob('blink-[0-9].png')) or sorted(ROOT.glob('blink-[0-9].png'))
-    module.BLINKS = [module.prepared_frame(cairo.ImageSurface.create_from_png(str(p))) for p in blinks]
     return module
 
 
@@ -162,7 +140,7 @@ def render_video(output, audio, timeline, duration, versions, fps):
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     frame = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
     cr = cairo.Context(frame)
-    layer_width, layer_height = versions['v7'].WIDTH, versions['v7'].HEIGHT
+    layer_width, layer_height = versions['v5'].WIDTH, versions['v5'].HEIGHT
     layer = cairo.ImageSurface(cairo.FORMAT_ARGB32, layer_width, layer_height)
     cursor = 0
     count = math.ceil(duration * fps)
@@ -183,7 +161,7 @@ def render_video(output, audio, timeline, duration, versions, fps):
             cr.set_operator(cairo.OPERATOR_OVER)
             title = 'ANGEL  /  FRAME COMPARISON' if section.startswith('visual-') else 'ANGEL  /  VOICE COMPARISON'
             label(cr, title, W / 2, 32, 21, center=True, bold=True)
-            selected = (section.removeprefix('visual-'),) if section.startswith('visual-') else ('v7',)
+            selected = (section.removeprefix('visual-'),) if section.startswith('visual-') else ('v5',)
             for j, version in enumerate(selected):
                 center = W * (j + 0.5) / len(selected)
                 label(cr, version.upper() + '  /  ' + voice.upper(), center, 62, 16, center=True)
@@ -215,9 +193,9 @@ def main():
     parser.add_argument('--output-dir', type=Path, help='Output directory (default: a new timestamped folder in ~/Videos/Angel).')
     parser.add_argument('--fps', type=int, default=20, choices=range(10, 61), metavar='10-60')
     parser.add_argument('--visual-voice', choices=VOICES + ('af_nicole',), default='af_bella',
-                        help='Kokoro voice for the three visual versions (default: af_bella).')
+                        help='Kokoro voice for the single portrait performance (default: af_bella).')
     parser.add_argument('--visuals-only', action='store_true',
-                        help='Only create the three visual performances.')
+                        help='Only create the single portrait performance.')
     args = parser.parse_args()
     if not shutil.which('ffmpeg'):
         parser.error('ffmpeg is required')
@@ -228,14 +206,14 @@ def main():
     destination = destination.expanduser().absolute()
     destination.mkdir(parents=True, exist_ok=True)
     short_voice = args.visual_voice.removeprefix('af_').removeprefix('bf_')
-    performances = [(f'visual-{v}-{short_voice}.mp4', 'visual-' + v, args.visual_voice) for v in ('v5', 'v6', 'v7')]
+    performances = [(f'visual-{v}-{short_voice}.mp4', 'visual-' + v, args.visual_voice) for v in ('v5',)]
     if not args.visuals_only:
-        performances += [(f'voice-{v.removeprefix("af_").removeprefix("bf_")}-v7.mp4', 'voices', v) for v in VOICES]
+        performances += [(f'voice-{v.removeprefix("af_").removeprefix("bf_")}-v5.mp4', 'voices', v) for v in VOICES]
     for name, _, _ in performances:
         if (destination / name).exists():
             parser.error(f'Output already exists: {destination / name}')
-    log('Preparing the three saved portrait sets...')
-    versions = {v: renderer(v) for v in ('v5', 'v6', 'v7')}
+    log('Preparing the current portrait...')
+    versions = {v: renderer(v) for v in ('v5',)}
     with tempfile.TemporaryDirectory(prefix='angel-comparison-') as folder:
         temp = Path(folder)
         clips = synthesize(temp, tuple(dict.fromkeys(voice for _, _, voice in performances)))

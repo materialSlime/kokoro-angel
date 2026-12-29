@@ -5,6 +5,23 @@ prefix=${1:-"$HOME/.local/share/kokoro-reader"}
 revision=73ed5710cb37ca0384bc4bfdd7138d13605c9a88
 model_revision=b7958cdedd0efa56e8756895e739fbe2852f635d
 checksum=e8242a1321e580599c26981692adf088ebfdc4c7b7555959b13f4d6667d0d206
+
+missing=()
+for command in git cmake c++ curl sha256sum glslc glslangValidator; do
+  command -v "$command" >/dev/null 2>&1 || missing+=("$command")
+done
+if ((${#missing[@]})); then
+  printf 'Missing build tools: %s\n' "${missing[*]}" >&2
+  printf '%s\n' 'Install a C++ compiler, CMake, Git, curl, Vulkan headers, glslc, glslang and SPIR-V headers.' >&2
+  if command -v apt-get >/dev/null 2>&1; then
+    printf '%s\n' 'On Debian or Ubuntu: sudo apt install build-essential cmake git curl libvulkan-dev glslc glslang-dev spirv-headers' >&2
+  elif command -v pacman >/dev/null 2>&1; then
+    printf '%s\n' 'On Arch Linux: sudo pacman -S base-devel cmake git curl vulkan-headers shaderc glslang spirv-headers' >&2
+  elif command -v dnf >/dev/null 2>&1; then
+    printf '%s\n' 'On Fedora: sudo dnf install gcc-c++ cmake git curl vulkan-headers shaderc glslang-devel spirv-headers' >&2
+  fi
+  exit 1
+fi
 mkdir -p "$prefix"
 prefix=$(realpath "$prefix")
 work=$(mktemp -d "$prefix/.build.XXXXXXXX")

@@ -12,7 +12,9 @@ The reader menu and Waybar controls on the original Hyprland setup:
 
 ![Kokoro automatic speech and Angel controls in Waybar](docs/images/waybar-kokoro.png)
 
-This setup grew out of a personal Hyprland desktop. The instructions below assume an existing Hyprland session, Waybar, PipeWire audio and a working Vulkan driver. The menu uses `~/.local/bin/worf` when present and otherwise looks for Wofi. The included Lua bindings use helpers from the original configuration; standard Hyprland examples are provided below.
+This setup grew out of a personal Hyprland desktop. The instructions below assume an existing Hyprland session, Waybar and PipeWire audio. The menu uses `~/.local/bin/worf` when present and otherwise looks for Wofi. The included Lua bindings use helpers from the original configuration; standard Hyprland examples are provided below.
+
+The default runtime uses Vulkan when available, including compatible AMD, NVIDIA and Intel GPUs, and falls back to CPU. A CPU-only build is also available. Kokopop supports x86-64 and ARM64, but this project has been tested here only on x86-64 with an AMD RX 570 and CPU; other GPUs and ARM systems are unverified.
 
 The repository reconstructs the project's development from working files. Codex assisted with implementation, documentation and portability. **The install path has not yet been verified end to end on a clean machine.**
 
@@ -28,7 +30,7 @@ sudo pacman -S --needed base-devel cmake git curl vulkan-headers shaderc glslang
   gstreamer gst-plugins-base gst-plugins-good pipewire-pulse wl-clipboard libnotify playerctl
 ```
 
-Install Wofi if you do not have Worf at `~/.local/bin/worf`. Install a Vulkan driver appropriate for your GPU; for example, AMD systems can use RADV. Other distributions need equivalent packages and a systemd user session.
+Install Wofi if you do not have Worf at `~/.local/bin/worf`. For GPU acceleration, install a Vulkan driver appropriate for your GPU; for example, AMD systems can use RADV. Other distributions need equivalent packages and a systemd user session. For a CPU-only build, the Vulkan headers, shader tools and Vulkan driver are not needed.
 
 ### 2. Download and install
 
@@ -41,6 +43,8 @@ cd kokoro-desktop
 ```
 
 On a first install, the script builds the pinned Kokopop Vulkan runtime and downloads the model. It places application files under `~/.local/share/`, commands under `~/.local/bin/`, and user services under `~/.config/systemd/user/`. It creates a private access token, enables and starts the reader, and starts the selection watcher for the current session. It does not configure Hyprland or Waybar for you.
+
+To build without Vulkan support, use `KOKORO_BUILD_BACKEND=cpu ./install.sh` instead. This option applies when building a new runtime; the installer reuses an existing runtime. CPU speech may be slower.
 
 The build needs network access and can take time. `KOKORO_JOBS=2 ./install.sh` limits parallel compilation. If an incomplete runtime or model already exists, the build script asks for an empty destination; inspect the existing files before replacing them.
 
@@ -111,4 +115,13 @@ Angel fades in during speech and uses text cues to choose expressions. The [Ange
 
 The reader listens on `127.0.0.1:18765` and requires the token in `~/.config/kokoro-reader/token`. It loads the model on demand and releases it after ten idle minutes. The desktop commands send requests to that service; the watcher tracks selection freshness; Angel follows playback and text-based expression cues.
 
-[`build-runtime.sh`](build-runtime.sh), written by Codex, builds a pinned [Kokopop revision](https://github.com/tterrasson/kokopop/tree/73ed5710cb37ca0384bc4bfdd7138d13605c9a88) and verifies the downloaded [Kokoro model](https://huggingface.co/tterrasson/Kokoro-GGUF) using SHA-256. Run it with a destination argument to build elsewhere; it expects that destination's `runtime` and `kokoro.gguf` paths to be absent.
+[`build-runtime.sh`](build-runtime.sh), written by Codex, builds a pinned [Kokopop revision](https://github.com/tterrasson/kokopop/tree/73ed5710cb37ca0384bc4bfdd7138d13605c9a88) and verifies the downloaded [Kokoro model](https://huggingface.co/tterrasson/Kokoro-GGUF) using SHA-256. Run it with a destination argument to build elsewhere; it expects that destination's `runtime` and `kokoro.gguf` paths to be absent. Set `KOKORO_BUILD_BACKEND=cpu` for a CPU-only build.
+
+At runtime, `KOKORO_BACKEND` can be `auto` (the default), `cpu` or `vulkan`. To force one for the user service, run `systemctl --user edit kokoro-reader.service` and add, for example:
+
+```ini
+[Service]
+Environment=KOKORO_BACKEND=cpu
+```
+
+Then run `systemctl --user restart kokoro-reader.service`. An explicit `vulkan` selection fails if Vulkan is unavailable; `auto` falls back to CPU.

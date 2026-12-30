@@ -35,11 +35,18 @@ lib.kokopop_last_error.restype = c.c_char_p
 lib.kokopop_model_backend.argtypes = [c.c_void_p]
 model = c.c_void_p()
 start = time.monotonic()
-code = lib.kokopop_model_load(os.fsencode(root / 'kokoro.gguf'), c.byref(Options(4, 4)), c.byref(model))
-if code or lib.kokopop_model_backend(model) != 4:
-    print(json.dumps({'error': (lib.kokopop_last_error() or b'Vulkan backend unavailable').decode(errors='replace')}), flush=True)
+backends = {'auto': 0, 'cpu': 1, 'vulkan': 4}
+requested = os.environ.get('KOKORO_BACKEND', 'auto').lower()
+if requested not in backends:
+    print(json.dumps({'error': 'KOKORO_BACKEND must be auto, cpu, or vulkan'}), flush=True)
     sys.exit(1)
-print(json.dumps({'ready': True, 'load_seconds': time.monotonic()-start, 'pid': os.getpid()}), flush=True)
+code = lib.kokopop_model_load(os.fsencode(root / 'kokoro.gguf'), c.byref(Options(4, backends[requested])), c.byref(model))
+if code:
+    print(json.dumps({'error': (lib.kokopop_last_error() or b'Model load failed').decode(errors='replace')}), flush=True)
+    sys.exit(1)
+backend_id = lib.kokopop_model_backend(model)
+backend_name = {1: 'cpu', 4: 'vulkan'}.get(backend_id, str(backend_id))
+print(json.dumps({'ready': True, 'load_seconds': time.monotonic()-start, 'pid': os.getpid(), 'backend': backend_name}), flush=True)
 for line in sys.stdin:
     try:
         req = json.loads(line)

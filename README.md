@@ -1,6 +1,6 @@
-# Kokoro Desktop
+# Kokoro Angel
 
-Kokoro Desktop reads selected or copied text aloud on Linux and shows **Angel**, an animated hologram, while it speaks. It runs a local Kokoro speech service and connects it to Hyprland shortcuts, Waybar, browser reading controls and optional Codex hooks.
+Kokoro Angel reads selected or copied text aloud on Linux and shows **Angel**, an animated hologram, while it speaks. It runs a local Kokoro speech service and connects it to Hyprland shortcuts, Waybar, browser reading controls and optional Codex hooks.
 
 ![Angel rendered with her default appearance](docs/images/angel-neutral.png)
 
@@ -37,8 +37,8 @@ Install Wofi if you do not have Worf at `~/.local/bin/worf`. For GPU acceleratio
 Run this inside your Hyprland session:
 
 ```sh
-git clone https://github.com/materialSlime/kokoro-desktop.git
-cd kokoro-desktop
+git clone https://github.com/materialSlime/kokoro-angel.git
+cd kokoro-angel
 ./install.sh
 ```
 

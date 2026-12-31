@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Written by Codex for Kokoro Desktop.
+# Written by Codex for Kokoro Angel.
 set -euo pipefail
 prefix=${1:-"$HOME/.local/share/kokoro-reader"}
 revision=73ed5710cb37ca0384bc4bfdd7138d13605c9a88

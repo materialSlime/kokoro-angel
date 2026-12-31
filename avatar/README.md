@@ -1,6 +1,6 @@
 # Angel avatar
 
-Angel is the optional holographic portrait for Kokoro Desktop. She appears during speech and fades out when playback ends or the pointer approaches. Her expression follows approximate cues in the text, including recognized mood headings; it is not derived from the audio itself. The renderer plays the supplied transparent V12 frames at their original nine-second loop timing, with the pixel grid and glow already baked into each frame.
+Angel is the optional holographic portrait for Kokoro Angel. She appears during speech and fades out when playback ends or the pointer approaches. Her expression follows approximate cues in the text, including recognized mood headings; it is not derived from the audio itself. The renderer plays the supplied transparent V12 frames at their original nine-second loop timing, with the pixel grid and glow already baked into each frame.
 
 Complete the [main installation guide](../README.md) before starting Angel. GTK 3, GTK Layer Shell, Pycairo and Pillow are required in the graphical session.
 

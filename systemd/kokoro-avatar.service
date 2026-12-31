@@ -1,5 +1,5 @@
 [Unit]
-Description=Kokoro desktop avatar
+Description=Kokoro Angel avatar
 After=graphical-session.target kokoro-reader.service
 PartOf=graphical-session.target
 

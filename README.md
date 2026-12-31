@@ -4,7 +4,7 @@ Kokoro Desktop reads selected or copied text aloud on Linux and shows **Angel**,
 
 ![Angel rendered with her default appearance](docs/images/angel-neutral.png)
 
-*Angel rendered on a clean background using the project renderer.*
+*A frame from Angel's current animation, shown on the dark reference background.*
 
 The reader menu and Waybar controls on the original Hyprland setup:
 
@@ -101,7 +101,7 @@ For a quick check without adding shortcuts, copy text and run:
 
 ## Angel
 
-Angel fades in during speech and uses text cues to choose expressions. The [Angel guide](avatar/README.md) covers visual settings, startup and voice comparison recordings.
+Angel fades in during speech and uses text cues to choose expressions. The current portrait has twelve transparent expression loops, a soft silhouette-shaped shadow, and a compact click-through overlay. The [Angel guide](avatar/README.md) explains the expressions, appearance settings, frame timing and voice comparison recordings. The frame set adds approximately 103 MB to the checkout.
 
 ## Troubleshooting
 

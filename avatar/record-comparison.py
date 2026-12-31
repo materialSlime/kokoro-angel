@@ -140,7 +140,7 @@ def render_video(output, audio, timeline, duration, versions, fps):
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     frame = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
     cr = cairo.Context(frame)
-    layer_width, layer_height = versions['v5'].WIDTH, versions['v5'].HEIGHT
+    layer_width, layer_height = versions['v12'].WIDTH, versions['v12'].HEIGHT
     layer = cairo.ImageSurface(cairo.FORMAT_ARGB32, layer_width, layer_height)
     cursor = 0
     count = math.ceil(duration * fps)
@@ -161,7 +161,7 @@ def render_video(output, audio, timeline, duration, versions, fps):
             cr.set_operator(cairo.OPERATOR_OVER)
             title = 'ANGEL  /  FRAME COMPARISON' if section.startswith('visual-') else 'ANGEL  /  VOICE COMPARISON'
             label(cr, title, W / 2, 32, 21, center=True, bold=True)
-            selected = (section.removeprefix('visual-'),) if section.startswith('visual-') else ('v5',)
+            selected = (section.removeprefix('visual-'),) if section.startswith('visual-') else ('v12',)
             for j, version in enumerate(selected):
                 center = W * (j + 0.5) / len(selected)
                 label(cr, version.upper() + '  /  ' + voice.upper(), center, 62, 16, center=True)
@@ -206,14 +206,14 @@ def main():
     destination = destination.expanduser().absolute()
     destination.mkdir(parents=True, exist_ok=True)
     short_voice = args.visual_voice.removeprefix('af_').removeprefix('bf_')
-    performances = [(f'visual-{v}-{short_voice}.mp4', 'visual-' + v, args.visual_voice) for v in ('v5',)]
+    performances = [(f'visual-{v}-{short_voice}.mp4', 'visual-' + v, args.visual_voice) for v in ('v12',)]
     if not args.visuals_only:
-        performances += [(f'voice-{v.removeprefix("af_").removeprefix("bf_")}-v5.mp4', 'voices', v) for v in VOICES]
+        performances += [(f'voice-{v.removeprefix("af_").removeprefix("bf_")}-v12.mp4', 'voices', v) for v in VOICES]
     for name, _, _ in performances:
         if (destination / name).exists():
             parser.error(f'Output already exists: {destination / name}')
     log('Preparing the current portrait...')
-    versions = {v: renderer(v) for v in ('v5',)}
+    versions = {v: renderer(v) for v in ('v12',)}
     with tempfile.TemporaryDirectory(prefix='angel-comparison-') as folder:
         temp = Path(folder)
         clips = synthesize(temp, tuple(dict.fromkeys(voice for _, _, voice in performances)))

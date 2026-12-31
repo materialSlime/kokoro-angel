@@ -25,7 +25,7 @@ SPECS = {
     'fade_start': ('Torso fade starts', .25, .85, .01, 0.56),
     'fade_end': ('Torso fade ends', .5, 1, .01, 1.0),
     'outline_softness': ('Outline softness', 0, 20, 1, 0),
-    'dim_strength': ('Background dim strength', 0, .9, .05, 0.35),
+    'dim_strength': ('Background dim strength', 0, .9, .05, 0.5),
     'dim_width': ('Background dim width', .5, 1.6, .05, 1.0),
     'dim_height': ('Background dim height', .5, 1.6, .05, 1.0),
     'dim_softness': ('Background dim softness', .05, 1, .05, 0.4),
